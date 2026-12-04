@@ -21,7 +21,7 @@ async function fixture(t) {
   };
 }
 
-test('signup and duplicate account', async t => {
+test('signup and login', async t => {
   const api = await fixture(t);
   const body = { email: ' Demo@Example.com ', password: 'a-test-only-password' };
   assert.equal((await api.post('signup', { ...body, password: 'short' })).status, 400);
@@ -29,4 +29,8 @@ test('signup and duplicate account', async t => {
   assert.equal(created.status, 201);
   assert.deepEqual(await created.json(), { user: { id: 1, email: 'demo@example.com' } });
   assert.equal((await api.post('signup', body)).status, 409);
+  assert.equal((await api.post('login', { ...body, password: 'incorrect' })).status, 401);
+  const login = await api.post('login', body);
+  assert.equal(login.status, 200);
+  assert.ok((await login.json()).accessToken);
 });

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Simple API Auth",
-    "description": "Signup generates fresh demo credentials each time.",
+    "description": "Run Signup, then Login to receive an access token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -17,6 +17,11 @@
     },
     {
       "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
       "value": "",
       "type": "string"
     }
@@ -61,7 +66,8 @@
             "exec": [
               "const id = pm.variables.replaceIn('{{$guid}}');",
               "pm.collectionVariables.set('email', 'demo-' + id + '@example.com');",
-              "pm.collectionVariables.set('password', pm.variables.replaceIn('{{$guid}}'));"
+              "pm.collectionVariables.set('password', pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.unset('accessToken');"
             ]
           }
         },
@@ -71,6 +77,54 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Returns 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const token = pm.response.json().accessToken;",
+              "  pm.test('Receives an access token', () => pm.expect(token).to.be.a('string').and.not.empty);",
+              "  pm.collectionVariables.set('accessToken', token);",
+              "}"
             ]
           }
         }

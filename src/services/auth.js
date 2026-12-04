@@ -1,8 +1,12 @@
-import { randomBytes, scrypt } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { HttpError } from '../http.js';
 
 const deriveKey = promisify(scrypt);
+const dummySalt = randomBytes(16).toString('hex');
+const dummyHash = Buffer.alloc(64);
+const tokenDigest = token => createHash('sha256').update(token).digest('hex');
+const sessionSeconds = 3600;
 
 function credentials(body) {
   const email = body?.email;
@@ -25,4 +29,19 @@ export async function signup(store, body) {
   const user = store.createUser(email, salt, hash.toString('hex'));
   if (!user) throw new HttpError(409, 'An account with this email already exists.');
   return { user };
+}
+
+export async function login(store, body) {
+  const { email, password } = credentials(body);
+  const user = store.userByEmail(email);
+  const hash = await deriveKey(password, user?.salt ?? dummySalt, 64);
+  const expected = user ? Buffer.from(user.password_hash, 'hex') : dummyHash;
+  if (!timingSafeEqual(hash, expected) || !user) {
+    throw new HttpError(401, 'Invalid email or password.');
+  }
+
+  const token = randomBytes(32).toString('hex');
+  const now = Date.now();
+  store.saveSession(tokenDigest(token), user.id, now + sessionSeconds * 1000, now);
+  return { accessToken: token, tokenType: 'Bearer', expiresIn: sessionSeconds };
 }

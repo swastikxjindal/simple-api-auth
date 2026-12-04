@@ -13,6 +13,7 @@ The server creates `data/auth.sqlite` on first start. Use the environment variab
 | Method and path | Input | Success |
 | --- | --- | --- |
 | POST /api/auth/signup | JSON email and password | 201 with user ID and normalized email |
+| POST /api/auth/login | JSON email and password | 200 with accessToken, tokenType, and expiresIn (seconds) |
 
 Send POST requests with `Content-Type: application/json` and a body like this.
 
@@ -20,11 +21,11 @@ Send POST requests with `Content-Type: application/json` and a body like this.
 {"email":"demo@example.com","password":"local-example-password"}
 ```
 
-Signup requires a password of at least 12 characters and accepts up to 1024 UTF-8 bytes. Accounts use salted scrypt password hashes.
+Signup requires a password of at least 12 characters and accepts up to 1024 UTF-8 bytes. Accounts use salted scrypt password hashes. Login issues a random, one-hour bearer token. SQLite stores a digest of the token.
 
 ## Postman
 
-Import the JSON file in `postman/` and run **Signup**. Change the collection variable `baseUrl` if you use a different host or port.
+Import the JSON file in `postman/` and run **Signup**, then **Login**. Change the collection variable `baseUrl` if you use a different host or port.
 
 ## Project layout
 
@@ -33,7 +34,7 @@ Import the JSON file in `postman/` and run **Signup**. Change the collection var
 | src/server.js | Load settings, start the server, and close the database on shutdown |
 | src/app.js, src/http.js | HTTP server, JSON handling, and error responses |
 | src/routes/auth.js | Match authentication endpoints |
-| src/services/auth.js | Credential validation and password hashing |
+| src/services/auth.js | Credential validation, password hashing, and sessions |
 | src/storage/database.js | SQLite schema and parameterized queries |
 | test/auth.test.js | Endpoint integration tests |
 | postman/ | Importable collection |

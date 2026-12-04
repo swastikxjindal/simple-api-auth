@@ -13,12 +13,26 @@ export function openStore(filename) {
       salt TEXT NOT NULL,
       password_hash TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS sessions (
+      digest TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
   `);
   const insert = db.prepare(`INSERT INTO users (email, salt, password_hash)
     VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING RETURNING id, email`);
+  const find = db.prepare('SELECT * FROM users WHERE email = ?');
+  const expire = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
+  const session = db.prepare('INSERT INTO sessions (digest, user_id, expires_at) VALUES (?, ?, ?)');
 
   return {
     createUser: (email, salt, hash) => insert.get(email, salt, hash),
+    userByEmail: email => find.get(email),
+    saveSession(digest, userId, expiresAt, now) {
+      expire.run(now);
+      session.run(digest, userId, expiresAt);
+    },
     close: () => db.close(),
   };
 }
