@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Simple API Auth",
-    "description": "Run Signup, then Login to receive an access token.",
+    "description": "Run Signup, Login, then Current user. Signup generates fresh demo credentials each time. Login saves the token for Current user.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -125,6 +125,48 @@
               "  pm.test('Receives an access token', () => pm.expect(token).to.be.a('string').and.not.empty);",
               "  pm.collectionVariables.set('accessToken', token);",
               "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Current user",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "me"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns the signed-up account', () => {",
+              "  pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get('email'));",
+              "});"
             ]
           }
         }

@@ -45,3 +45,10 @@ export async function login(store, body) {
   store.saveSession(tokenDigest(token), user.id, now + sessionSeconds * 1000, now);
   return { accessToken: token, tokenType: 'Bearer', expiresIn: sessionSeconds };
 }
+
+export function currentUser(store, authorization = '') {
+  const token = /^Bearer ([\da-f]{64})$/i.exec(authorization)?.[1];
+  const user = token && store.sessionOwner(tokenDigest(token), Date.now());
+  if (!user) throw new HttpError(401, 'A valid bearer token is required.');
+  return { user };
+}

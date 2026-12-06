@@ -18,10 +18,11 @@ async function fixture(t) {
     post: (path, body) => fetch(base + path, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     }),
+    me: token => fetch(base + 'me', { headers: { Authorization: 'Bearer ' + token } }),
   };
 }
 
-test('signup and login', async t => {
+test('signup, duplicate account, login and bearer-token lookup', async t => {
   const api = await fixture(t);
   const body = { email: ' Demo@Example.com ', password: 'a-test-only-password' };
   assert.equal((await api.post('signup', { ...body, password: 'short' })).status, 400);
@@ -32,5 +33,9 @@ test('signup and login', async t => {
   assert.equal((await api.post('login', { ...body, password: 'incorrect' })).status, 401);
   const login = await api.post('login', body);
   assert.equal(login.status, 200);
-  assert.ok((await login.json()).accessToken);
+  const { accessToken } = await login.json();
+  const me = await api.me(accessToken);
+  assert.equal(me.status, 200);
+  assert.equal((await me.json()).user.email, 'demo@example.com');
+  assert.equal((await api.me('invalid')).status, 401);
 });

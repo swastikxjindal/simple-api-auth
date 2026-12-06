@@ -25,6 +25,8 @@ export function openStore(filename) {
   const find = db.prepare('SELECT * FROM users WHERE email = ?');
   const expire = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
   const session = db.prepare('INSERT INTO sessions (digest, user_id, expires_at) VALUES (?, ?, ?)');
+  const owner = db.prepare(`SELECT users.id, users.email FROM sessions
+    JOIN users ON users.id = sessions.user_id WHERE digest = ? AND expires_at > ?`);
 
   return {
     createUser: (email, salt, hash) => insert.get(email, salt, hash),
@@ -33,6 +35,7 @@ export function openStore(filename) {
       expire.run(now);
       session.run(digest, userId, expiresAt);
     },
+    sessionOwner: (digest, now) => owner.get(digest, now),
     close: () => db.close(),
   };
 }

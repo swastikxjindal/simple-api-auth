@@ -14,6 +14,7 @@ The server creates `data/auth.sqlite` on first start. Use the environment variab
 | --- | --- | --- |
 | POST /api/auth/signup | JSON email and password | 201 with user ID and normalized email |
 | POST /api/auth/login | JSON email and password | 200 with accessToken, tokenType, and expiresIn (seconds) |
+| GET /api/auth/me | Authorization header with Bearer followed by the access token | 200 with the current user |
 
 Send POST requests with `Content-Type: application/json` and a body like this.
 
@@ -25,7 +26,7 @@ Signup requires a password of at least 12 characters and accepts up to 1024 UTF-
 
 ## Postman
 
-Import the JSON file in `postman/` and run **Signup**, then **Login**. Change the collection variable `baseUrl` if you use a different host or port.
+Import the JSON file in `postman/` and run **Signup**, **Login**, then **Current user**. Signup generates a fresh email and password, and Login saves the access token for the last request. Change the collection variable `baseUrl` if you use a different host or port.
 
 ## Project layout
 
