@@ -4,9 +4,9 @@ import { once } from 'node:events';
 import { createApp } from '../src/app.js';
 import { openStore } from '../src/storage/database.js';
 
-async function fixture(t) {
+async function fixture(t, options) {
   const store = openStore(':memory:');
-  const server = createApp(store);
+  const server = createApp(store, options);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => {
@@ -38,4 +38,24 @@ test('signup, duplicate account, login and bearer-token lookup', async t => {
   assert.equal(me.status, 200);
   assert.equal((await me.json()).user.email, 'demo@example.com');
   assert.equal((await api.me('invalid')).status, 401);
+});
+
+test('each route has its own fixed window and resets at the clock boundary', async t => {
+  let time = 59_100;
+  const api = await fixture(t, { now: () => time });
+  for (const [route, limit] of [['signup', 5], ['login', 10]]) {
+    for (let attempt = 1; attempt <= limit; attempt++) {
+      const accepted = await api.post(route, {});
+      assert.equal(accepted.status, 400);
+      assert.equal(accepted.headers.get('x-ratelimit-remaining'), String(limit - attempt));
+    }
+    const blocked = await api.post(route, {});
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.headers.get('retry-after'), '1');
+    assert.equal(blocked.headers.get('x-ratelimit-reset'), '60');
+  }
+  time = 60_000;
+  for (const route of ['login', 'signup']) {
+    assert.equal((await api.post(route, {})).status, 400);
+  }
 });

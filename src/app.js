@@ -2,8 +2,8 @@ import { createServer } from 'node:http';
 import { HttpError, sendJson } from './http.js';
 import { authRoutes } from './routes/auth.js';
 
-export function createApp(store) {
-  const route = authRoutes(store);
+export function createApp(store, windowOptions) {
+  const route = authRoutes(store, windowOptions);
   return createServer(async (request, response) => {
     try {
       await route(request, response);
